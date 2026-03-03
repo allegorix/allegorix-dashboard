@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Allegorix — Maritime Cyber Risk Dashboard</title>
+    <meta name="description"
+        content="Allegorix Maritime Cyber Risk Dashboard — real-time OSINT aggregating Shodan-discovered OT and satellite terminal exposures for vessels worldwide." />
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <!-- App styles -->
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <!-- ═══════════════════════════════════════════════════ TOP BAR ══ -->
+    <header class="topbar" id="topbar">
+        <div class="topbar-brand">
+            <div class="brand-icon"><i class="fas fa-anchor"></i></div>
+            <div class="brand-text">
+                <span class="brand-name">Allegorix</span>
+                <span class="brand-tagline">Maritime Cyber Risk Dashboard</span>
+            </div>
+            <div class="data-badge">
+                <span class="pulse-dot"></span>
+                LIVE OSINT FEED
+            </div>
+        </div>
+
+        <div class="topbar-stats" id="topbar-stats">
+            <div class="stat-chip" id="stat-vessels">
+                <i class="fas fa-ship"></i>
+                <div>
+                    <span class="stat-value" id="sv-total">—</span>
+                    <span class="stat-label">Vessels Monitored</span>
+                </div>
+            </div>
+            <div class="stat-chip critical" id="stat-critical">
+                <i class="fas fa-skull-crossbones"></i>
+                <div>
+                    <span class="stat-value" id="sv-critical">—</span>
+                    <span class="stat-label">Critical Risk</span>
+                </div>
+            </div>
+            <div class="stat-chip high" id="stat-high">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div>
+                    <span class="stat-value" id="sv-high">—</span>
+                    <span class="stat-label">High Risk</span>
+                </div>
+            </div>
+            <div class="stat-chip info" id="stat-exposures">
+                <i class="fas fa-satellite-dish"></i>
+                <div>
+                    <span class="stat-value" id="sv-exposures">—</span>
+                    <span class="stat-label">Exposed Systems</span>
+                </div>
+            </div>
+            <div class="stat-chip score" id="stat-score">
+                <i class="fas fa-gauge-high"></i>
+                <div>
+                    <span class="stat-value" id="sv-score">—</span>
+                    <span class="stat-label">Global Risk Index</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <button class="btn-icon" id="btn-export" title="Export Data"><i class="fas fa-download"></i></button>
+            <button class="btn-icon" id="btn-refresh" title="Force Refresh"><i class="fas fa-sync-alt"></i></button>
+            <button class="btn-icon" id="btn-settings" title="Settings"><i class="fas fa-sliders-h"></i></button>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════ MAIN LAYOUT ══ -->
+    <div class="app-layout">
+
+        <!-- SIDEBAR LEFT: Filters -->
+        <aside class="sidebar-left" id="sidebar-left">
+            <div class="sidebar-section">
+                <div class="sidebar-title"><i class="fas fa-filter"></i> Filters</div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Search Vessel</label>
+                    <div class="search-box">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Name, MMSI, flag…" />
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Risk Level</label>
+                    <div class="risk-buttons" id="risk-filter-buttons">
+                        <button class="risk-btn all active" data-risk="ALL">All</button>
+                        <button class="risk-btn critical" data-risk="CRITICAL">Critical</button>
+                        <button class="risk-btn high" data-risk="HIGH">High</button>
+                        <button class="risk-btn medium" data-risk="MEDIUM">Medium</button>
+                        <button class="risk-btn low" data-risk="LOW">Low</button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Vessel Type</label>
+                    <select id="type-filter" class="filter-select">
+                        <option value="ALL">All Types</option>
+                        <option value="Tanker">Tanker</option>
+                        <option value="Container Ship">Container Ship</option>
+                        <option value="Bulk Carrier">Bulk Carrier</option>
+                        <option value="Passenger">Passenger / Cruise</option>
+                        <option value="General Cargo">General Cargo</option>
+                        <option value="Offshore Support">Offshore Support</option>
+                        <option value="Research Vessel">Research Vessel</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Exposure Type</label>
+                    <select id="exposure-filter" class="filter-select">
+                        <option value="all">All Exposures</option>
+                        <option value="VSAT">VSAT / Satcom</option>
+                        <option value="ECDIS">ECDIS</option>
+                        <option value="AIS">AIS Class A/B</option>
+                        <option value="Radar">Radar / Nav</option>
+                        <option value="VDR">VDR (Voyage Data Recorder)</option>
+                        <option value="Satellite">FleetBroadband</option>
+                        <option value="GPS/GNSS">GPS/GNSS</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Mini charts -->
+            <div class="sidebar-section charts-section">
+                <div class="sidebar-title"><i class="fas fa-chart-pie"></i> Risk Distribution</div>
+                <canvas id="chart-risk-dist" width="220" height="180"></canvas>
+            </div>
+
+            <div class="sidebar-section charts-section">
+                <div class="sidebar-title"><i class="fas fa-chart-bar"></i> Exposures by System</div>
+                <canvas id="chart-system-types" width="220" height="180"></canvas>
+            </div>
+        </aside>
+
+        <!-- CENTER: Map -->
+        <main class="map-container">
+            <div id="map"></div>
+            <div class="map-legend" id="map-legend">
+                <div class="legend-title">Risk Level</div>
+                <div class="legend-item"><span class="legend-dot critical"></span>Critical (80–100)</div>
+                <div class="legend-item"><span class="legend-dot high"></span>High (60–79)</div>
+                <div class="legend-item"><span class="legend-dot medium"></span>Medium (40–59)</div>
+                <div class="legend-item"><span class="legend-dot low"></span>Low (0–39)</div>
+            </div>
+        </main>
+
+        <!-- SIDEBAR RIGHT: Alerts -->
+        <aside class="sidebar-right" id="sidebar-right">
+            <div class="sidebar-section">
+                <div class="sidebar-title"><i class="fas fa-radiation"></i> Latest Alerts
+                    <span class="badge-count" id="alert-count">0</span>
+                </div>
+                <div class="alerts-feed" id="alerts-feed">
+                    <div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Loading…</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title"><i class="fas fa-list"></i> Vessel List</div>
+                <div class="vessel-list" id="vessel-list">
+                    <div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Loading…</div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- EXPOSURE TIMELINE at bottom -->
+    <div class="timeline-bar" id="timeline-bar">
+        <div class="timeline-header">
+            <span><i class="fas fa-chart-line"></i> New Exposures Detected (Last 30 Days)</span>
+        </div>
+        <div class="timeline-chart-wrap">
+            <canvas id="chart-timeline" height="60"></canvas>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════ VESSEL MODAL ══ -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="vessel-modal">
+            <div class="modal-header">
+                <div class="modal-vessel-info">
+                    <div class="modal-risk-badge" id="modal-risk-badge">—</div>
+                    <div>
+                        <h2 class="modal-vessel-name" id="modal-vessel-name">—</h2>
+                        <div class="modal-vessel-meta" id="modal-vessel-meta">—</div>
+                    </div>
+                </div>
+                <button class="modal-close" id="modal-close"><i class="fas fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-cols">
+                    <div class="modal-col">
+                        <div class="modal-section-title">Vessel Details</div>
+                        <table class="detail-table" id="modal-detail-table"></table>
+                    </div>
+                    <div class="modal-col">
+                        <div class="modal-section-title">Risk Score</div>
+                        <div class="risk-gauge-wrap">
+                            <canvas id="modal-gauge" width="180" height="180"></canvas>
+                            <div class="gauge-label" id="gauge-label">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-section-title">Exposed Systems
+                    <span class="exposed-count" id="exposed-count">0 systems</span>
+                </div>
+                <div class="exposed-systems-grid" id="exposed-systems-grid"></div>
+
+                <div class="modal-section-title">Findings & Recommendations</div>
+                <div class="findings-list" id="findings-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="config.js"></script>
+    <script src="risk.js"></script>
+    <script src="data.js"></script>
+    <script src="charts.js"></script>
+    <script src="map.js"></script>
+    <script src="live_ais.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

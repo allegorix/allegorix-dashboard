@@ -1,0 +1,128 @@
+{
+    "description": "Maritime OSINT Shodan search signatures for exposed OT/satellite systems",
+    "last_updated": "2026-03-01",
+    "categories": {
+        "ECDIS": {
+            "description": "Electronic Chart Display and Information Systems",
+            "risk": "CRITICAL",
+            "queries": [
+                "\"Furuno ECDIS\"",
+                "\"FEA-2807\"",
+                "\"FEA-2117\"",
+                "\"FEA-2817\"",
+                "\"Navi-Sailor 4000\"",
+                "\"Navi-Sailor 4100\"",
+                "\"JAN-901M\"",
+                "\"JAN-721B\"",
+                "\"JAN-711B\"",
+                "ECDIS port:443",
+                "ECDIS port:8080",
+                "\"chart display\" marine navigation"
+            ],
+            "notes": "ECDIS systems exposed online are a critical risk — manipulation could cause grounding or collision."
+        },
+        "VSAT": {
+            "description": "Very Small Aperture Terminal satellite communication systems",
+            "risk": "CRITICAL",
+            "queries": [
+                "\"SAILOR 900 VSAT\"",
+                "\"SAILOR 800 VSAT\"",
+                "\"SAILOR 150\"",
+                "\"SAILOR 500\"",
+                "\"SAILOR 900 XTR\"",
+                "\"KVH V7\"",
+                "\"KVH V11\"",
+                "\"KVH TracPhone\"",
+                "\"V7-HTS\"",
+                "\"V11-HTS\"",
+                "\"KVH V3-HTS\"",
+                "product:\"Cobham SAILOR\"",
+                "product:\"KVH Industries\""
+            ],
+            "notes": "Open VSAT management interfaces allow traffic interception and bandwidth manipulation."
+        },
+        "Satellite_Comms": {
+            "description": "Satellite communication terminals including Iridium and Inmarsat",
+            "risk": "HIGH",
+            "queries": [
+                "\"Iridium OpenPort\"",
+                "\"OpenPort Pilot\"",
+                "\"Inmarsat FleetBroadband\"",
+                "\"BGAN\"",
+                "Iridium port:22",
+                "\"Iridium\" \"SSH-2.0\"",
+                "\"OpenPort\" maritime"
+            ],
+            "notes": "Exposed Iridium units allow potential access to ship communications and position spoofing."
+        },
+        "AIS_Transponder": {
+            "description": "Automatic Identification System transponders",
+            "risk": "HIGH",
+            "queries": [
+                "\"Furuno FA-170\"",
+                "\"Furuno FA-150\"",
+                "\"JRC JHS-183\"",
+                "\"JRC JHS-200\"",
+                "port:10110 NMEA",
+                "port:10110 AIS",
+                "\"AIS Class A\" port:10110",
+                "\"AIS transponder\" marine"
+            ],
+            "notes": "Exposed AIS allows MMSI correlation and potential position spoofing."
+        },
+        "VDR": {
+            "description": "Voyage Data Recorders (maritime black boxes)",
+            "risk": "HIGH",
+            "queries": [
+                "\"Furuno VR-3000\"",
+                "\"Furuno VR-7000\"",
+                "\"Danelec DM100\"",
+                "\"Voyage Data Recorder\"",
+                "\"VDR\" port:8080 marine",
+                "\"JRC VDR\""
+            ],
+            "notes": "Exposed VDR interfaces could allow deletion or tampering of voyage records — critical for insurance/legal."
+        },
+        "Radar": {
+            "description": "Marine radar systems",
+            "risk": "MEDIUM",
+            "queries": [
+                "\"Furuno FAR-2228\"",
+                "\"Furuno FAR-2117\"",
+                "\"JRC JMA-series\"",
+                "marine radar port:9999",
+                "\"Radar System\" ship"
+            ],
+            "notes": "Exposed radar interfaces may allow manipulation of radar picture."
+        },
+        "GPS_GNSS": {
+            "description": "GPS / GNSS receivers for marine navigation",
+            "risk": "MEDIUM",
+            "queries": [
+                "\"Trimble GPS-9000\"",
+                "\"Trimble GPS-8000\"",
+                "\"Trimble GPS-7000\"",
+                "\"marine GPS\" port:8080",
+                "\"GNSS receiver\" ship"
+            ],
+            "notes": "GPS receiver management exposure risks position spoofing."
+        },
+        "Weather": {
+            "description": "Onboard meteorological and NAVTEX systems",
+            "risk": "LOW",
+            "queries": [
+                "\"Furuno NX-300\"",
+                "\"Furuno WZ-100\"",
+                "\"Kongsberg Meteo-Pro\"",
+                "NAVTEX marine port:10110"
+            ],
+            "notes": "Lower risk but indicates poor network hygiene."
+        }
+    },
+    "example_shodan_cli": {
+        "basic_search": "shodan search --limit 100 'SAILOR 900 VSAT'",
+        "filter_by_country": "shodan search 'Furuno ECDIS' country:SG",
+        "filter_by_port": "shodan search 'AIS' port:10110",
+        "download_json": "shodan download --limit 500 furuno_ecdis 'Furuno ECDIS'"
+    }
+}
